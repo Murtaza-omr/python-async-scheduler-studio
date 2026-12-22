@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>استوديو جدولة مهام بايثون غير المتزامنة | Python Async Scheduler Studio — المبرمج مرتضى</title>
+<meta name="description" content="شغّل مهام غير متزامنة حقيقية بالمتصفح مع Semaphore وTimeout وإعادة محاولة، لوحة تحكم حية ومخطط Gantt، وولّد كود asyncio بايثون حقيقي. Run real async tasks, generate real Python asyncio code. Programmer Mortada.">
+<style>
+:root{--bg:#060a18;--bg2:#0a1128;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--line:rgba(255,255,255,.13);--txt:#eef3ff;--mut:#9fb0d0;--acc:#38bdf8;--acc2:#a78bfa;--yel:#facc15;--red:#fb3b57;--amber:#fbbf24;--green:#34d399;--r:20px;--sh:0 18px 50px rgba(0,0,0,.45)}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1100px 600px at 85% -10%,rgba(56,189,248,.20),transparent 60%),radial-gradient(900px 550px at 5% 0%,rgba(250,204,21,.12),transparent 55%),radial-gradient(800px 500px at 50% 110%,rgba(167,139,250,.16),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2) 60%,#050914);color:var(--txt);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding:18px calc(16px + env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+a{color:var(--acc)}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 2px 18px}
+.logo{width:60px;height:60px;flex:0 0 auto;filter:drop-shadow(0 8px 22px rgba(56,189,248,.45))}
+.logo .orbit{transform-origin:32px 32px;animation:spin 7s linear infinite}
+.logo .orbit2{transform-origin:32px 32px;animation:spin 11s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{font-size:clamp(23px,4.4vw,39px);line-height:1.2;background:linear-gradient(90deg,#fff,var(--acc),var(--yel));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);font-size:15px;margin-top:4px;max-width:780px;line-height:1.75}
+.spacer{flex:1}
+.btn{min-height:46px;appearance:none;border:1px solid var(--line);background:var(--glass2);color:var(--txt);padding:11px 18px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .18s,background .18s,box-shadow .18s;display:inline-flex;align-items:center;gap:8px;font-family:inherit}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.14)}.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,#0369a1,#6d28d9);border-color:transparent;box-shadow:0 10px 30px rgba(56,189,248,.35)}
+.btn.danger{background:linear-gradient(135deg,#be123c,#881337);border-color:transparent}
+.btn.small{padding:11px 15px;font-size:13.5px;min-height:44px;border-radius:11px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--sh);backdrop-filter:blur(14px);animation:rise .55s ease both;margin-bottom:18px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.dashHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.dashHead h2{font-size:21px}
+.liveDot{width:11px;height:11px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{transform:scale(1.35);opacity:.55}}
+.gaugeBox{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
+.gauge{position:relative;width:168px;height:168px;flex:0 0 auto}.gauge svg{transform:rotate(-90deg)}
+.gauge .track{fill:none;stroke:rgba(255,255,255,.10);stroke-width:13}
+.gauge .val{fill:none;stroke:var(--acc);stroke-width:13;stroke-linecap:round;transition:stroke-dashoffset .5s cubic-bezier(.22,1,.36,1)}
+.gaugeNum{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gaugeNum b{font-size:42px;line-height:1}.gaugeNum span{color:var(--mut);font-size:12.5px;margin-top:4px;text-align:center;padding:0 14px}
+.kpis{flex:1 1 300px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px}
+.kpi{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:16px;padding:14px;transition:transform .2s,border-color .2s}
+.kpi:hover{transform:translateY(-3px);border-color:rgba(56,189,248,.55)}
+.kpi .ic{font-size:21px;display:inline-block;animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-4deg)}}
+.kpi b{display:block;font-size:25px;margin:5px 0 2px}.kpi span{color:var(--mut);font-size:12.5px;line-height:1.5;display:block}
+.charts{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;margin-top:16px}
+@media(max-width:820px){.charts{grid-template-columns:1fr}}
+.chartBox{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.chartBox h3{font-size:15px;margin-bottom:12px;color:#cfe0ff}
+.gantt{display:grid;gap:7px}
+.gRow{display:grid;grid-template-columns:104px 1fr 74px;align-items:center;gap:9px;font-size:12px}
+.gName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:left;font-family:Consolas,monospace}
+.gTrack{position:relative;height:18px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.gWait{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(251,191,36,.35) 0 6px,rgba(251,191,36,.12) 6px 12px)}
+.gRun{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .12s linear}
+.gRun.done{background:linear-gradient(90deg,#059669,var(--green))}.gRun.fail{background:linear-gradient(90deg,#e11d48,var(--red))}
+.gRun.running{animation:shimmer 1s linear infinite;background-size:200% 100%}
+@keyframes shimmer{to{background-position:-200% 0}}
+.gStat{color:var(--mut);white-space:nowrap}
+canvas#concChart{width:100%;aspect-ratio:640/300;height:auto;display:block}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+label.f{display:block;font-weight:700;margin:0 0 8px;font-size:15px}
+input[type=text],input[type=number],select,textarea{width:100%;background:rgba(3,7,18,.65);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font-size:16px;font-family:inherit;min-height:44px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px rgba(56,189,248,.18)}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
+.hint{color:var(--mut);font-size:13px;line-height:1.75;margin-top:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);border-radius:99px;padding:11px 15px;min-height:44px;font-size:13px;cursor:pointer;transition:all .18s;font-family:inherit}
+.chip:hover{border-color:var(--acc);transform:translateY(-2px)}
+.taskRow{display:grid;grid-template-columns:1fr 92px 96px 44px 44px;gap:8px;align-items:center;margin-bottom:9px}
+@media(max-width:560px){.taskRow{display:flex;flex-wrap:wrap}.taskRow input[type=text]{flex:1 1 130px}.taskRow input[type=number]{width:84px;flex:0 0 84px}.taskRow select{flex:1 1 110px}.gRow{grid-template-columns:76px 1fr 58px}}
+.taskRow input[type=text]{direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:16px}
+.taskHead{display:grid;grid-template-columns:1fr 92px 96px 44px 44px;gap:8px;color:var(--mut);font-size:12px;margin-bottom:6px}
+@media(max-width:560px){.taskHead{display:none}}
+.log div.warn{border-inline-start-color:var(--amber)}
+.gRun.cancelled{background:linear-gradient(90deg,#64748b,#94a3b8)}
+.iconBtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);cursor:pointer;font-size:17px;transition:all .18s}
+.iconBtn:hover{transform:translateY(-2px);border-color:var(--acc)}
+.iconBtn.on{background:rgba(251,59,87,.25);border-color:var(--red)}
+.setGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.setGrid{grid-template-columns:1fr}}
+.setVal{font-weight:800;color:var(--acc);font-size:17px}
+pre.code{background:#04070f;border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto;max-height:420px;direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:12.5px;line-height:1.65;color:#c9e7ff;white-space:pre}
+.log{max-height:250px;overflow:auto;display:grid;gap:8px;font-size:13px}
+.log div{background:rgba(0,0,0,.22);border-radius:11px;padding:9px 12px;line-height:1.6;border-inline-start:3px solid var(--acc);word-break:break-word}
+.log div.err{border-inline-start-color:var(--red)}.log div.ok{border-inline-start-color:var(--green)}
+.edu{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}
+.edu .card{padding:17px;margin:0}.edu .ic{font-size:27px;display:inline-block;animation:bob 3.4s ease-in-out infinite}
+.edu h3{font-size:16px;margin:8px 0 6px}.edu p{color:var(--mut);font-size:13.5px;line-height:1.75}
+footer{margin-top:26px;text-align:center;color:var(--mut);font-size:14px;line-height:2}
+footer .contact a{display:inline-block;padding:10px 6px;margin:0 2px;font-weight:700;text-decoration:none}
+footer .contact a:hover{text-decoration:underline}
+#sabBtn{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));inset-inline-end:calc(22px + env(safe-area-inset-right));width:70px;height:70px;border-radius:50%;border:none;cursor:pointer;z-index:60;background:radial-gradient(circle at 32% 28%,#ff8fa3,#fb3b57 45%,#c40f35 100%);box-shadow:0 14px 36px rgba(251,59,87,.55),inset 0 -8px 18px rgba(0,0,0,.28),inset 0 8px 16px rgba(255,255,255,.35);transition:transform .2s;animation:sabFloat 3.4s ease-in-out infinite}
+#sabBtn:hover{animation:none;transform:scale(1.08)}#sabBtn:active{animation:none;transform:scale(.94)}
+@keyframes sabFloat{50%{transform:translateY(-6px)}}
+#sabBtn .eye{position:absolute;top:24px;width:15px;height:19px;background:#fff;border-radius:50%;overflow:hidden}
+#sabBtn .eye.l{inset-inline-start:17px}#sabBtn .eye.r{inset-inline-end:17px}
+#sabBtn .pupil{position:absolute;left:3.5px;top:5px;width:8px;height:9px;background:#14101f;border-radius:50%;transition:transform .12s}
+#sabPanel{position:fixed;bottom:calc(104px + env(safe-area-inset-bottom));inset-inline-end:calc(16px + env(safe-area-inset-right));width:min(380px,calc(100vw - 32px));height:min(540px,calc(100dvh - 130px));z-index:61;background:rgba(11,17,34,.97);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden;animation:pop .3s cubic-bezier(.22,1.4,.36,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.82) translateY(18px)}to{opacity:1;transform:none}}
+.sabHead{padding:15px 17px;background:linear-gradient(135deg,rgba(251,59,87,.30),rgba(79,70,229,.30));display:flex;align-items:center;gap:10px}
+.sabHead b{font-size:17px}.sabHead span{color:var(--mut);font-size:12px;display:block}
+#sabClose{margin-inline-start:auto;background:rgba(255,255,255,.12);border:none;color:#fff;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:16px}
+#sabMsgs{flex:1;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.75;white-space:pre-wrap;word-break:break-word;animation:rise .3s ease both}
+.msg.bot{background:rgba(255,255,255,.08);border:1px solid var(--line);align-self:flex-start;border-start-start-radius:5px}
+.msg.me{background:linear-gradient(135deg,#0369a1,#6d28d9);align-self:flex-end;border-start-end-radius:5px}
+.msg.typing{opacity:.75;font-style:italic}
+#sabChips{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 10px}
+#sabChips .chip{font-size:12.5px;padding:11px 14px;min-height:44px}
+.sabFoot{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.sabFoot input{flex:1;direction:inherit;text-align:inherit}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="10" fill="#facc15"/><circle cx="32" cy="32" r="5" fill="#0369a1"/><g class="orbit"><circle cx="32" cy="8" r="5" fill="#38bdf8"/><circle cx="53" cy="44" r="4" fill="#a78bfa"/><circle cx="11" cy="44" r="4" fill="#34d399"/></g><g class="orbit2"><circle cx="32" cy="14" r="3" fill="#fb3b57"/><circle cx="47" cy="40" r="3" fill="#facc15"/></g><circle cx="32" cy="32" r="24" fill="none" stroke="rgba(56,189,248,.4)" stroke-dasharray="4 5"/><circle cx="32" cy="32" r="17" fill="none" stroke="rgba(167,139,250,.4)" stroke-dasharray="3 4"/></svg>
+<div>
+<h1 id="hTitle"></h1>
+<p class="sub" id="hSub"></p>
+</div>
+<div class="spacer"></div>
+<button class="btn" id="langBtn" type="button">English</button>
+</header>
+
+<section class="card dash" id="dashSection" aria-label="dashboard">
+<div class="dashHead"><span class="liveDot"></span><h2 id="dashTitle"></h2><span class="hint" id="dashHint" style="margin:0"></span><div class="spacer"></div>
+<button class="btn primary" id="runBtn" type="button"></button>
+<button class="btn danger" id="cancelBtn" type="button" disabled></button></div>
+<div class="gaugeBox">
+<div class="gauge"><svg width="168" height="168" viewBox="0 0 168 168"><circle class="track" cx="84" cy="84" r="72"/><circle class="val" id="gaugeVal" cx="84" cy="84" r="72" stroke-dasharray="452.4" stroke-dashoffset="452.4"/></svg>
+<div class="gaugeNum"><b id="gaugeNum">0%</b><span id="gaugeLbl"></span></div></div>
+<div class="kpis" id="kpis"></div>
+</div>
+<div class="charts">
+<div class="chartBox"><h3 id="ganttTitle"></h3><div class="gantt" id="gantt"></div><p class="hint" id="ganttHint"></p></div>
+<div class="chartBox"><h3 id="concTitle"></h3><canvas id="concChart" width="640" height="300" role="img" aria-label="concurrency chart"></canvas><p class="hint" id="concHint"></p></div>
+</div>
+</section>
+
+<div class="grid">
+<section class="card">
+<h2 id="tasksTitle" style="font-size:19px;margin-bottom:6px"></h2>
+<p class="hint" id="tasksHint"></p>
+<div class="row" id="presets" style="margin:12px 0"></div>
+<div class="taskHead" id="taskHead"></div><div id="taskList" style="margin-top:8px"></div>
+<div class="row">
+<button class="btn small" id="addTaskBtn" type="button"></button>
+<button class="btn small" id="exportBtn" type="button"></button>
+<button class="btn small" id="importLbl" type="button"></button>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+</div>
+<p class="hint" id="taskMsg" role="status"></p>
+</section>
+
+<section class="card">
+<h2 id="setTitle" style="font-size:19px;margin-bottom:14px"></h2>
+<div class="setGrid">
+<div><label class="f" for="concRange"><span id="concLbl"></span>: <span class="setVal" id="concVal"></span></label>
+<input type="range" id="concRange" min="1" max="10" step="1" value="3"><p class="hint" id="concHint2"></p></div>
+<div><label class="f" for="timeoutRange"><span id="timeoutLbl"></span>: <span class="setVal" id="timeoutVal"></span></label>
+<input type="range" id="timeoutRange" min="0" max="3000" step="100" value="0"><p class="hint" id="timeoutHint"></p></div>
+<div><label class="f" for="retryRange"><span id="retryLbl"></span>: <span class="setVal" id="retryVal"></span></label>
+<input type="range" id="retryRange" min="0" max="3" step="1" value="1"><p class="hint" id="retryHint"></p></div>
+<div><label class="f" for="backoffRange"><span id="backoffLbl"></span>: <span class="setVal" id="backoffVal"></span></label>
+<input type="range" id="backoffRange" min="0" max="1000" step="50" value="250"><p class="hint" id="backoffHint"></p></div>
+</div>
+<h3 id="logTitle" style="font-size:16px;margin:20px 0 10px"></h3>
+<div class="log" id="eventLog" aria-live="polite"></div>
+</section>
+</div>
+
+<section class="card">
+<div class="dashHead" style="margin-bottom:8px"><h2 id="codeTitle" style="font-size:19px"></h2><div class="spacer"></div>
+<button class="btn small" id="copyBtn" type="button"></button>
+<button class="btn small primary" id="dlBtn" type="button"></button></div>
+<p class="hint" id="codeHint"></p>
+<pre class="code" id="pyCode" tabindex="0"></pre>
+<p class="hint" id="copyMsg" role="status"></p>
+</section>
+
+<section class="edu" id="edu"></section>
+
+<footer>
+<div id="credit"></div>
+<div class="contact">
+<span id="contactLbl"></span>
+<a href="https://instagram.com/hd34" target="_blank" rel="noopener">Instagram @hd34</a> ·
+<a href="tel:+17633422732">+17633422732</a> ·
+<a href="tel:+447576061496">+447576061496</a>
+</div>
+</footer>
+</div>
+
+<button id="sabBtn" type="button" aria-label="Sabouna AI" aria-expanded="false"><span class="eye l"><span class="pupil"></span></span><span class="eye r"><span class="pupil"></span></span></button>
+<div id="sabPanel" hidden role="dialog" aria-label="Sabouna AI">
+<div class="sabHead"><div><b id="sabName">صابونة AI</b><span id="sabSub"></span></div><button id="sabClose" type="button" aria-label="Close">✕</button></div>
+<div id="sabMsgs" aria-live="polite"></div>
+<div id="sabChips"></div>
+<div class="sabFoot"><input type="text" id="sabInput" autocomplete="off" aria-label="Sabouna AI"><button class="btn primary small" id="sabSend" type="button"></button></div>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+let lang="ar";
+const T={
+ar:{title:"استوديو جدولة مهام بايثون غير المتزامنة",sub:"شغّل مهام غير متزامنة حقيقية على جهازك الآن بمؤقّتات فعلية وحدّ تزامن Semaphore ومهلة Timeout وإعادة محاولة، وراقب لوحة تحكم حية ومخطط Gantt، ثم ولّد كود asyncio بايثون حقيقياً جاهزاً للتشغيل — مثل أدوات ضبط التزامن في أمريكا وأوروبا، بالعربي.",
+dash:"لوحة التحكم الحية",dashHint:"كل الأرقام محسوبة من التشغيل الفعلي على جهازك",run:"▶ تشغيل المهام",cancel:"■ إيقاف",running:"جارٍ التشغيل…",
+gauge:"مهام منتهية",gantt:"مخطط Gantt الحقيقي (انتظار + تنفيذ)",ganttHint:"الأصفر المخطط = انتظار في الطابور، الشريط الملوّن = زمن شغل الخانة (تنفيذ + انتظار إعادة المحاولة). الأزمنة مقاسة بـ performance.now().",
+conc:"التزامن الفعلي عبر الزمن",concHint:"عدد المهام المنفّذة معاً، يُقاس كل 100ms أثناء التشغيل الحقيقي.",
+kpi:{total:"إجمالي المهام",done:"اكتملت",running:"تعمل الآن",queued:"بالطابور",failed:"فشلت/مهلة",elapsed:"الزمن المنقضي",speedup:"تسريع مقابل التسلسلي",avgWait:"متوسط الانتظار",throughput:"إنتاجية (مهمة/دقيقة)",util:"استغلال التزامن"},
+tasks:"المهام",tasksHint:"الاسم، المدة بالمللي ثانية (تنفيذ فعلي بالمؤقّت)، الأولوية، وزر ⚡ يعني تفشل المحاولة الأولى عمداً لاختبار إعادة المحاولة. عدّل أي قيمة وسيتحدث الكود واللوحة فوراً.",
+add:"＋ مهمة جديدة",export:"⬇ تصدير JSON",import:"⬆ استيراد JSON",del:"حذف",failFirst:"تفشل أول محاولة",
+pri:{high:"عالية",normal:"عادية",low:"منخفضة"},
+presets:{api:"🌐 جلب API متوازٍ",img:"🖼️ معالجة صور",etl:"🔀 دفعة ETL",seq:"🐢 تسلسلي (تزامن=1)"},
+settings:"إعدادات الجدولة",conc:"حد التزامن Semaphore",concH:"أقصى مهام تعمل معاً — مثل asyncio.Semaphore(n) تماماً.",
+timeout:"مهلة المهمة Timeout",timeoutH:"0 = بلا مهلة. إن تجاوزت المهمة المهلة تُلغى فعلياً وتُحتسب مهلة.",off:"بلا مهلة",
+retry:"إعادة المحاولة",retryH:"عدد المحاولات الإضافية بعد فشل أو مهلة. خانة التزامن تبقى محجوزة أثناء انتظار الإعادة، مثل async with sem في بايثون.",backoff:"انتظار قبل الإعادة (Backoff)",backoffH:"يتضاعف مع كل محاولة: backoff × 2^(المحاولة-1).",
+log:"سجل الأحداث الحقيقي",logEmpty:"لم يبدأ أي تشغيل بعد — اضغط «تشغيل المهام».",
+code:"كود بايثون asyncio المولّد",codeHint:"كود حقيقي يعمل كما هو (بايثون 3.8+، بلا مكتبات خارجية): احفظه وشغّله بـ python3 async_scheduler.py — نفس المهام والإعدادات أعلاه، مع Semaphore وwait_for وإعادة محاولة وملخص مقاس.",
+copy:"📋 نسخ الكود",dl:"⬇ تنزيل .py",copied:"نُسخ الكود ✓",copyFail:"تعذّر النسخ التلقائي — حدّد الكود وانسخه يدوياً.",
+credit:"المبرمج مرتضى / Programmer Mortada — مشروع حقيقي من برنامج 10 مشاريع يومياً",contact:"للتواصل:",
+st:{queued:"بالطابور",running:"تعمل",done:"اكتملت",failed:"فشلت",timeout:"مهلة",cancelled:"أُلغيت",retrying:"إعادة…"},
+msgImportOk:n=>"استُوردت "+n+" مهمة ✓",msgImportErr:"ملف JSON غير صالح — لم يتغير شيء.",msgMax:"الحد الأقصى 40 مهمة.",msgMin:"لازم تبقى مهمة واحدة على الأقل.",
+evStart:(n,c)=>"بدأ التشغيل: "+n+" مهمة، تزامن "+c,evDone:(n,ms)=>"✓ "+n+" اكتملت في "+ms+"ms",evFail:(n,a)=>"✗ "+n+" فشلت (محاولة "+a+")",
+evTimeout:(n,a)=>"⏱ "+n+" تجاوزت المهلة (محاولة "+a+")",evRetry:(n,w)=>"↻ إعادة "+n+" بعد "+w+"ms",evCancel:n=>"أُوقف التشغيل بطلبك — أُلغيت "+n+" مهمة.",evTaskStart:n=>"▶ بدأت "+n,
+evFinish:(d,f,ms,sp)=>"انتهى: "+d+" اكتملت، "+f+" فشلت، الزمن الكلي "+ms+"ms، التسريع ×"+sp,
+edu:[["⚡","ليش async؟","عند انتظار الشبكة أو القرص، المهمة المتزامنة تحجز الخيط. asyncio يبدّل لمهمة أخرى أثناء الانتظار، فتنجز مهام كثيرة بزمن قريب من أطول مهمة بدل مجموعها."],
+["🚦","Semaphore يحمي الخادم","بلا حدّ، 500 طلب معاً قد يُسقط API أو يفعّل Rate Limit. Semaphore(3) يعني 3 فقط معاً والباقي ينتظر بأدب — جرّب رفع التزامن وخفضه وراقب التسريع والاستغلال."],
+["⏱️","Timeout + Retry","مهلة wait_for تمنع مهمة عالقة من حجز مكان للأبد، وإعادة المحاولة مع Backoff متضاعف تعالج الفشل العابر دون إغراق الخادم. فعّل ⚡ على مهمة وشاهدها تنجح بالمحاولة الثانية."]],
+sabSub:"مساعد المشروع — اسألني عن التزامن والمهام",sabPh:"اسأل صابونة…",send:"إرسال",
+chips:["شنو هذا المشروع؟","شنو Semaphore؟","شلون أقرأ اللوحة؟","كم التسريع الحالي؟"],
+dlDone:"نُزّل async_scheduler.py ✓ شغّله بـ python3 async_scheduler.py (بايثون 3.8+)",colName:"اسم المهمة",colDur:"المدة ms",colPri:"الأولوية",sabHello:"أهلاً! أنا صابونة AI 🔴 اسألني عن المشروع أو التزامن أو أرقام لوحتك الحالية، أو أي سؤال عام."},
+en:{title:"Python Async Scheduler Studio",sub:"Run real async tasks on your device right now with actual timers, a Semaphore concurrency limit, timeouts and retries, watch a live dashboard and Gantt chart, then generate real runnable Python asyncio code — like US/EU concurrency-tuning tools, in Arabic and English.",
+dash:"Live Dashboard",dashHint:"Every number is computed from the actual run on your device",run:"▶ Run tasks",cancel:"■ Stop",running:"Running…",
+gauge:"Tasks finished",gantt:"Real Gantt chart (wait + run)",ganttHint:"Striped yellow = queued waiting, colored bar = slot occupancy (execution + retry backoff). Times measured with performance.now().",
+conc:"Actual concurrency over time",concHint:"Tasks executing together, sampled every 100ms during the real run.",
+kpi:{total:"Total tasks",done:"Completed",running:"Running now",queued:"Queued",failed:"Failed/timeout",elapsed:"Elapsed",speedup:"Speedup vs sequential",avgWait:"Average wait",throughput:"Throughput (tasks/min)",util:"Concurrency utilization"},
+tasks:"Tasks",tasksHint:"Name, duration in ms (really timed), priority, and ⚡ means the first attempt deliberately fails to test retries. Edit anything and the code and dashboard update instantly.",
+add:"＋ New task",export:"⬇ Export JSON",import:"⬆ Import JSON",del:"Delete",failFirst:"Fails first attempt",
+pri:{high:"High",normal:"Normal",low:"Low"},
+presets:{api:"🌐 Parallel API fetch",img:"🖼️ Image pipeline",etl:"🔀 ETL batch",seq:"🐢 Sequential (conc.=1)"},
+settings:"Scheduler settings",conc:"Semaphore concurrency limit",concH:"Max tasks running together — exactly like asyncio.Semaphore(n).",
+timeout:"Task timeout",timeoutH:"0 = no timeout. A task exceeding it is really cancelled and counted as a timeout.",off:"No timeout",
+retry:"Retries",retryH:"Extra attempts after a failure or timeout. The concurrency slot stays held during retry backoff, like async with sem in Python.",backoff:"Retry backoff",backoffH:"Doubles each attempt: backoff × 2^(attempt-1).",
+log:"Real event log",logEmpty:"No run yet — press “Run tasks”.",
+code:"Generated Python asyncio code",codeHint:"Real runnable code (Python 3.8+, no external libraries): save and run with python3 async_scheduler.py — same tasks and settings above, with Semaphore, wait_for, retries and a measured summary.",
+copy:"📋 Copy code",dl:"⬇ Download .py",copied:"Code copied ✓",copyFail:"Auto-copy failed — select the code and copy manually.",
+credit:"Programmer Mortada / المبرمج مرتضى — a real project from the 10-projects-a-day program",contact:"Contact:",
+st:{queued:"queued",running:"running",done:"done",failed:"failed",timeout:"timeout",cancelled:"cancelled",retrying:"retrying…"},
+msgImportOk:n=>"Imported "+n+" tasks ✓",msgImportErr:"Invalid JSON file — nothing changed.",msgMax:"Maximum 40 tasks.",msgMin:"At least one task must remain.",
+evStart:(n,c)=>"Run started: "+n+" tasks, concurrency "+c,evDone:(n,ms)=>"✓ "+n+" done in "+ms+"ms",evFail:(n,a)=>"✗ "+n+" failed (attempt "+a+")",
+evTimeout:(n,a)=>"⏱ "+n+" timed out (attempt "+a+")",evRetry:(n,w)=>"↻ Retrying "+n+" after "+w+"ms",evCancel:n=>"Run stopped at your request — "+n+" task(s) cancelled.",evTaskStart:n=>"▶ Started "+n,
+evFinish:(d,f,ms,sp)=>"Finished: "+d+" done, "+f+" failed, total "+ms+"ms, speedup ×"+sp,
+edu:[["⚡","Why async?","While waiting on network or disk, a synchronous task blocks the thread. asyncio switches to another task during the wait, so many tasks finish near the longest one instead of their sum."],
+["🚦","Semaphore protects the server","Unbounded, 500 simultaneous requests can crash an API or trip rate limits. Semaphore(3) means only 3 at once, the rest wait politely — raise and lower concurrency and watch speedup and utilization."],
+["⏱️","Timeout + Retry","wait_for stops a stuck task from holding a slot forever, and retries with doubling backoff heal transient failures without flooding the server. Toggle ⚡ on a task and watch it succeed on attempt two."]],
+sabSub:"Project assistant — ask about concurrency & tasks",sabPh:"Ask Sabouna…",send:"Send",
+chips:["What is this project?","What is a Semaphore?","How do I read the dashboard?","What is the current speedup?"],
+dlDone:"Downloaded async_scheduler.py ✓ Run it with python3 async_scheduler.py (Python 3.8+)",colName:"Task name",colDur:"Duration ms",colPri:"Priority",sabHello:"Hi! I'm Sabouna AI 🔴 Ask me about the project, concurrency, your current dashboard numbers, or anything general."}
+};
+const PRESETS={
+api:[["fetch_users",900,"high",0],["fetch_orders",1200,"high",0],["fetch_products",700,"normal",0],["fetch_reviews",1500,"normal",1],["fetch_inventory",600,"normal",0],["fetch_pricing",800,"low",0],["fetch_shipping",1100,"low",0],["fetch_analytics",1800,"low",0]],
+img:[["resize_thumb",500,"high",0],["resize_medium",900,"high",0],["compress_webp",1300,"normal",0],["watermark",700,"normal",0],["extract_exif",400,"low",0],["make_sprite",1600,"low",1]],
+etl:[["extract_csv",1000,"high",0],["extract_api",1400,"high",1],["clean_rows",800,"normal",0],["validate_schema",600,"normal",0],["load_warehouse",1700,"normal",0],["build_indexes",1200,"low",0],["send_report",500,"low",0]],
+seq:[["step_1_auth",800,"high",0],["step_2_fetch",1200,"high",0],["step_3_process",1000,"normal",0],["step_4_save",700,"normal",0]]
+};
+let tasks=[],idSeq=1,runState=null,samples=[],logLines=[];
+function mkTask(a){return{id:idSeq++,name:a[0],dur:a[1],pri:a[2],fail:!!a[3],status:"queued",waitMs:0,runMs:0,busyMs:0,curStart:null,attempts:0,startAt:null,endAt:null}}
+function loadPreset(k){if(runState&&runState.active)return;tasks=PRESETS[k].map(mkTask);$("#concRange").value={api:3,img:3,etl:2,seq:1}[k];logLines=[];resetRun();renderAll();renderLog()}
+function settings(){return{conc:+$("#concRange").value,timeout:+$("#timeoutRange").value,retries:+$("#retryRange").value,backoff:+$("#backoffRange").value}}
+function seqTotal(){return tasks.reduce((s,t)=>s+t.dur,0)}
+function taskSeqMs(t,s){let total=0;for(let a=1;a<=s.retries+1;a++){if(s.timeout&&s.timeout<=t.dur){total+=s.timeout}else{total+=t.dur;if(!(t.fail&&a===1))break}if(a<=s.retries)total+=s.backoff*Math.pow(2,a-1)}return total}
+function baselineMs(s){return tasks.reduce((sum,t)=>sum+taskSeqMs(t,s),0)}
+function stats(){
+ const done=tasks.filter(t=>t.status==="done").length,failed=tasks.filter(t=>t.status==="failed"||t.status==="timeout").length,
+ running=tasks.filter(t=>t.status==="running"||t.status==="retrying").length,
+ queued=tasks.filter(t=>t.status==="queued").length;
+ const elapsed=runState?(runState.endAt||performance.now())-runState.startAt:0;
+ const nowMs=performance.now();
+ const busy=tasks.reduce((s,t)=>s+t.busyMs+((t.status==="running"||t.status==="retrying")&&t.curStart?nowMs-t.curStart:0),0);
+ const started=tasks.filter(t=>t.startAt!==null);
+ const avgWait=started.length?started.reduce((s,t)=>s+t.waitMs,0)/started.length:0;
+ const speedup=runState&&runState.endAt&&elapsed>50?runState.baseline/elapsed:0;
+ const thr=elapsed>100?done/(elapsed/60000):0;
+ const util=elapsed>50?Math.min(100,busy/(elapsed*(runState?runState.conc:settings().conc))*100):0;
+ const cancelled=tasks.filter(t=>t.status==="cancelled").length;
+ return{total:tasks.length,done,failed,running,queued,cancelled,elapsed,speedup,avgWait,thr,util,busy};
+}
+function fmtMs(ms){return ms>=1000?(ms/1000).toFixed(2)+"s":Math.round(ms)+"ms"}
+function renderKpis(){
+ const t=T[lang],s=stats();
+ const items=[["🧩",s.total,t.kpi.total],["✅",s.done,t.kpi.done],["⚡",s.running,t.kpi.running],["⏳",s.queued,t.kpi.queued],
+ ["✗",s.failed,t.kpi.failed],["⏱️",fmtMs(s.elapsed),t.kpi.elapsed],["🚀",s.speedup?"×"+s.speedup.toFixed(2):"—",t.kpi.speedup],
+ ["🕐",fmtMs(s.avgWait),t.kpi.avgWait],["📈",s.thr?s.thr.toFixed(1):"—",t.kpi.throughput],["🎛️",s.elapsed>50?s.util.toFixed(0)+"%":"—",t.kpi.util]];
+ const kpiEl=$("#kpis");
+ if(kpiEl.children.length!==items.length||kpiEl.dataset.lang!==lang){kpiEl.innerHTML=items.map(i=>`<div class="kpi"><span class="ic" aria-hidden="true">${i[0]}</span><b>${i[1]}</b><span>${i[2]}</span></div>`).join("");kpiEl.dataset.lang=lang}
+ else items.forEach((it,i)=>{kpiEl.children[i].querySelector("b").textContent=it[1]});
+ const pct=s.total?Math.round((s.done+s.failed+s.cancelled)/s.total*100):0;
+ $("#gaugeNum").textContent=pct+"%";
+ $("#gaugeVal").style.strokeDashoffset=(452.4*(1-pct/100)).toFixed(1);
+}
+function renderGantt(){
+ const t=T[lang],now=runState?performance.now():0;
+ const elapsed=runState?(runState.endAt||now)-runState.startAt:0;
+ const est=runState?Math.max(...tasks.map(x=>taskSeqMs(x,runState.s)),runState.baseline/runState.conc):seqTotal();
+ const scale=Math.max(elapsed,est,1);
+ const rows=tasks.map(task=>{
+  let waitPct=0,runPct=0,cls="";
+  if(runState){
+   if(task.startAt!==null){waitPct=task.waitMs/scale*100;const end=task.endAt||now;runPct=Math.max(.8,(end-task.startAt)/scale*100)}
+   else if(!runState.endAt){waitPct=Math.min(100,elapsed/scale*100)}
+   cls=task.status==="done"?"done":(task.status==="failed"||task.status==="timeout")?"fail":task.status==="cancelled"?"cancelled":(task.status==="running"||task.status==="retrying")?"running":"";
+  }
+  const stat=(task.status==="done"?fmtMs(task.runMs):(t.st[task.status]||task.status))+(task.attempts>1?" ×"+task.attempts:"");
+  return{name:task.name,waitPct,runPct,cls,stat};
+ });
+ const el=$("#gantt");
+ if(el.children.length!==rows.length){
+  el.innerHTML=rows.map(r=>`<div class="gRow"><span class="gName" title="${esc(r.name)}">${esc(r.name)}</span><span class="gTrack"><span class="gWait"></span><span class="gRun"></span></span><span class="gStat"></span></div>`).join("");
+ }
+ rows.forEach((r,i)=>{const row=el.children[i];
+  const nm=row.querySelector(".gName");if(nm.textContent!==r.name){nm.textContent=r.name;nm.title=r.name}
+  const w=row.querySelector(".gWait");w.style.insetInlineStart="0";w.style.width=r.waitPct+"%";
+  const run=row.querySelector(".gRun");run.className="gRun "+r.cls;run.style.insetInlineStart=r.waitPct+"%";run.style.width=r.runPct+"%";
+  row.querySelector(".gStat").textContent=r.stat;});
+}
+function drawConc(){
+ const c=$("#concChart"),ctx=c.getContext("2d"),W=c.width,H=c.height;
+ ctx.clearRect(0,0,W,H);
+ ctx.direction="ltr";ctx.textAlign="left";
+ const maxY=Math.max(runState?runState.conc:settings().conc,1,...samples.map(s=>s.n));
+ ctx.strokeStyle="rgba(255,255,255,.15)";ctx.fillStyle="#9fb0d0";ctx.font="20px sans-serif";
+ for(let i=0;i<=maxY;i++){const y=H-24-(H-50)*i/maxY;ctx.beginPath();ctx.moveTo(36,y);ctx.lineTo(W-10,y);ctx.stroke();ctx.fillText(String(i),8,y+6)}
+ if(samples.length<2){ctx.fillText(lang==="ar"?"شغّل المهام لرسم المنحنى الحقيقي":"Run tasks to draw the real curve",60,H/2);return}
+ const maxX=Math.max(...samples.map(s=>s.t),1);
+ ctx.beginPath();
+ samples.forEach((s,i)=>{const x=36+(W-50)*s.t/maxX,y=H-24-(H-50)*s.n/maxY;if(!i)ctx.moveTo(x,y);else{const py=H-24-(H-50)*samples[i-1].n/maxY;ctx.lineTo(x,py);ctx.lineTo(x,y)}});
+ ctx.strokeStyle="#38bdf8";ctx.lineWidth=3.5;ctx.stroke();
+ ctx.lineTo(36+(W-50)*samples[samples.length-1].t/maxX,H-24);ctx.lineTo(36,H-24);ctx.closePath();
+ ctx.fillStyle="rgba(56,189,248,.18)";ctx.fill();
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderTasks(){
+ const t=T[lang];
+ $("#taskList").innerHTML=tasks.map(task=>`<div class="taskRow" data-id="${task.id}">
+ <input type="text" class="tName" value="${esc(task.name)}" maxlength="40" aria-label="${t.colName}: ${esc(task.name)}">
+ <input type="number" class="tDur" value="${task.dur}" min="50" max="10000" step="50" aria-label="${t.colDur}: ${esc(task.name)}">
+ <select class="tPri" aria-label="${t.colPri}: ${esc(task.name)}">${["high","normal","low"].map(p=>`<option value="${p}"${task.pri===p?" selected":""}>${t.pri[p]}</option>`).join("")}</select>
+ <button type="button" class="iconBtn tFail${task.fail?" on":""}" aria-pressed="${task.fail}" title="${t.failFirst}: ${esc(task.name)}" aria-label="${t.failFirst}: ${esc(task.name)}">⚡</button>
+ <button type="button" class="iconBtn tDel" title="${t.del}: ${esc(task.name)}" aria-label="${t.del}: ${esc(task.name)}">🗑</button></div>`).join("");
+ document.querySelectorAll(".taskRow").forEach(row=>{
+  const task=tasks.find(x=>x.id===+row.dataset.id);
+  row.querySelector(".tName").addEventListener("input",e=>{task.name=e.target.value.trim()||"task";resetRun();renderCode();renderGantt();renderKpis()});
+  row.querySelector(".tDur").addEventListener("input",e=>{const v=Math.round(+e.target.value);if(v>=50&&v<=10000){task.dur=v;resetRun();renderCode();renderGantt();renderKpis()}});
+  row.querySelector(".tDur").addEventListener("change",e=>{task.dur=Math.min(10000,Math.max(50,Math.round(+e.target.value)||500));e.target.value=task.dur;resetRun();renderAll()});
+  row.querySelector(".tPri").addEventListener("change",e=>{task.pri=e.target.value;resetRun();renderCode();renderKpis();renderGantt()});
+  row.querySelector(".tFail").addEventListener("click",e=>{task.fail=!task.fail;e.currentTarget.classList.toggle("on",task.fail);e.currentTarget.setAttribute("aria-pressed",task.fail);resetRun();renderCode();renderKpis();renderGantt()});
+  row.querySelector(".tDel").addEventListener("click",()=>{if(tasks.length<=1){$("#taskMsg").textContent=T[lang].msgMin;return}tasks=tasks.filter(x=>x.id!==task.id);resetRun();renderAll()});
+ });
+}
+function pyCode(){
+ const s=settings();
+ const rows=tasks.map(t=>`    (${JSON.stringify(t.name)}, ${t.dur}, "${t.pri}", ${t.fail?"True":"False"}),`).join("\n");
+ return `#!/usr/bin/env python3
+"""Async task scheduler — generated by Python Async Scheduler Studio.
+Programmer Mortada / المبرمج مرتضى
+Run: python3 async_scheduler.py
+Real asyncio: Semaphore limit, wait_for timeout, retries with backoff.
+"""
+import asyncio
+import time
+
+CONCURRENCY = ${s.conc}          # asyncio.Semaphore limit
+TIMEOUT_S = ${s.timeout? (s.timeout/1000).toFixed(2):"None"}   # per-attempt timeout (None = off)
+RETRIES = ${s.retries}            # extra attempts after failure/timeout
+BACKOFF_S = ${(s.backoff/1000).toFixed(2)}        # doubles every attempt
+
+# (name, duration_ms, priority, fail_first_attempt)
+TASKS = [
+${rows}
+]
+PRIORITY = {"high": 0, "normal": 1, "low": 2}
+
+
+async def work(name, duration_ms, fail_first, attempt):
+    await asyncio.sleep(duration_ms / 1000)
+    if fail_first and attempt == 1:
+        raise RuntimeError(f"{name} failed on first attempt (by design)")
+    return name
+
+
+def task_sequential_s(task):
+    _name, dur_ms, _pri, fail_first = task
+    total = 0.0
+    for attempt in range(1, RETRIES + 2):
+        if TIMEOUT_S and TIMEOUT_S * 1000 <= dur_ms:
+            total += TIMEOUT_S
+        else:
+            total += dur_ms / 1000
+            if not (fail_first and attempt == 1):
+                break
+        if attempt <= RETRIES:
+            total += BACKOFF_S * 2 ** (attempt - 1)
+    return total
+
+
+async def run_task(sem, name, duration_ms, fail_first, results):
+    async with sem:  # only CONCURRENCY tasks run together
+        started = time.perf_counter()
+        for attempt in range(1, RETRIES + 2):
+            try:
+                if TIMEOUT_S:
+                    await asyncio.wait_for(
+                        work(name, duration_ms, fail_first, attempt), TIMEOUT_S)
+                else:
+                    await work(name, duration_ms, fail_first, attempt)
+                results.append((name, "done", time.perf_counter() - started, attempt))
+                print(f"OK   {name} attempts={attempt}")
+                return
+            except asyncio.TimeoutError:
+                print(f"FAIL {name} attempt={attempt}: timeout after {TIMEOUT_S}s")
+                if attempt <= RETRIES:
+                    await asyncio.sleep(BACKOFF_S * 2 ** (attempt - 1))
+            except RuntimeError as exc:
+                print(f"FAIL {name} attempt={attempt}: {exc}")
+                if attempt <= RETRIES:
+                    await asyncio.sleep(BACKOFF_S * 2 ** (attempt - 1))
+        results.append((name, "failed", time.perf_counter() - started, RETRIES + 1))
+
+
+async def main():
+    sem = asyncio.Semaphore(CONCURRENCY)
+    results = []
+    ordered = sorted(TASKS, key=lambda t: PRIORITY[t[2]])
+    sequential_s = sum(task_sequential_s(t) for t in TASKS)
+    t0 = time.perf_counter()
+    await asyncio.gather(*(
+        run_task(sem, name, dur, fail, results)
+        for name, dur, _pri, fail in ordered))
+    elapsed = time.perf_counter() - t0
+    done = sum(1 for v in results if v[1] == "done")
+    print(f"\\nDone {done}/{len(TASKS)} in {elapsed:.2f}s "
+          f"(sequential would be ~{sequential_s:.2f}s, "
+          f"speedup x{sequential_s / elapsed:.2f})")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+`;
+}
+function renderCode(){$("#pyCode").textContent=pyCode()}
+function renderSettings(){
+ const t=T[lang],s=settings();
+ $("#concVal").textContent=s.conc;$("#timeoutVal").textContent=s.timeout?fmtMs(s.timeout):t.off;
+ $("#retryVal").textContent=s.retries;$("#backoffVal").textContent=fmtMs(s.backoff);
+}
+function logEv(key,args,cls){logLines.unshift({key,args:args||[],cls:cls||"",at:new Date()});if(logLines.length>120)logLines.length=120;renderLog()}
+function renderLog(){
+ $("#eventLog").innerHTML=logLines.length?logLines.map(l=>`<div class="${l.cls}">${l.at.toLocaleTimeString(lang==="ar"?"ar-EG":"en-GB")} — ${esc(T[lang][l.key](...l.args))}</div>`).join(""):`<div>${T[lang].logEmpty}</div>`;
+}
+function renderAll(){renderTasks();renderKpis();renderGantt();drawConc();renderCode();renderSettings()}
+function resetRun(){if(runState&&runState.active)return;runState=null;samples=[];tasks.forEach(t=>{t.status="queued";t.waitMs=0;t.runMs=0;t.busyMs=0;t.curStart=null;t.attempts=0;t.startAt=null;t.endAt=null})}
+const sleep=ms=>new Promise(res=>{if(ms<=0){res();return}let done=false;const finish=()=>{if(!done){done=true;clearTimeout(to);clearInterval(iv);res()}};const to=setTimeout(finish,ms);const iv=setInterval(()=>{if(runState&&runState.cancelled)finish()},15)});
+function sampleNow(runStart){samples.push({t:performance.now()-runStart,n:tasks.filter(x=>x.status==="running"||x.status==="retrying").length})}
+async function runOne(task,s,runStart){
+ task.startAt=performance.now();task.waitMs=task.startAt-runStart;logEv("evTaskStart",[task.name]);sampleNow(runStart);
+ for(let attempt=1;attempt<=s.retries+1;attempt++){
+  if(runState.cancelled){task.status="cancelled";task.endAt=performance.now();return}
+  task.status="running";task.attempts=attempt;
+  const aStart=performance.now();task.curStart=aStart;
+  const limit=s.timeout&&s.timeout<=task.dur?s.timeout:task.dur;
+  await sleep(limit);
+  task.runMs+=performance.now()-aStart;task.busyMs+=performance.now()-aStart;task.curStart=null;
+  if(runState.cancelled){task.status="cancelled";task.endAt=performance.now();return}
+  const timedOut=s.timeout&&s.timeout<=task.dur;
+  const failed=!timedOut&&task.fail&&attempt===1;
+  if(!timedOut&&!failed){task.status="done";task.endAt=performance.now();logEv("evDone",[task.name,Math.round(task.runMs)],"ok");return}
+  logEv(timedOut?"evTimeout":"evFail",[task.name,attempt],"err");
+  if(attempt<=s.retries){
+   const wait=s.backoff*Math.pow(2,attempt-1);
+   task.status="retrying";logEv("evRetry",[task.name,wait],"warn");
+   const bStart=performance.now();task.curStart=bStart;await sleep(wait);task.busyMs+=performance.now()-bStart;task.curStart=null;
+  }else{task.status=timedOut?"timeout":"failed";task.endAt=performance.now()}
+ }
+}
+function setEditingEnabled(on){
+ document.querySelectorAll("#presets .chip,#addTaskBtn,#exportBtn,#importLbl,#concRange,#timeoutRange,#retryRange,#backoffRange,.taskRow input,.taskRow select,.taskRow button").forEach(el=>el.disabled=!on);
+}
+async function runAll(){
+ if(runState&&runState.active)return;
+ resetRun();const s=settings();const runStart=performance.now();
+ runState={active:true,cancelled:false,startAt:runStart,endAt:null,s,conc:s.conc,baseline:baselineMs(s)};
+ $("#runBtn").disabled=true;$("#runBtn").textContent=T[lang].running;$("#cancelBtn").disabled=false;
+ setEditingEnabled(false);
+ logEv("evStart",[tasks.length,s.conc]);
+ const priRank={high:0,normal:1,low:2};
+ const queue=[...tasks].sort((a,b)=>priRank[a.pri]-priRank[b.pri]);
+ const ticker=setInterval(()=>{sampleNow(runStart);renderKpis();renderGantt();drawConc()},100);
+ try{
+  async function worker(){while(queue.length&&!runState.cancelled){const task=queue.shift();await runOne(task,s,runStart);sampleNow(runStart)}}
+  await Promise.all(Array.from({length:Math.min(s.conc,tasks.length)},worker));
+ }finally{
+  clearInterval(ticker);
+  tasks.forEach(t=>{if(t.status==="queued"||t.status==="running"||t.status==="retrying"){t.status=runState.cancelled?"cancelled":t.status;if(t.status==="cancelled"&&!t.endAt)t.endAt=performance.now()}});
+  runState.active=false;runState.endAt=performance.now();
+  samples.push({t:runState.endAt-runStart,n:0});
+  $("#runBtn").disabled=false;$("#runBtn").textContent=T[lang].run;$("#cancelBtn").disabled=true;
+  setEditingEnabled(true);
+  const st=stats();
+  if(runState.cancelled)logEv("evCancel",[st.cancelled],"err");
+  else logEv("evFinish",[st.done,st.failed,Math.round(st.elapsed),st.speedup.toFixed(2)],st.failed?"warn":"ok");
+  renderKpis();renderGantt();drawConc();
+ }
+}
+function applyLang(){
+ const t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ document.title=lang==="ar"?"استوديو جدولة مهام بايثون غير المتزامنة | Python Async Scheduler Studio — المبرمج مرتضى":"Python Async Scheduler Studio | استوديو جدولة مهام بايثون — Programmer Mortada";
+ $("#langBtn").textContent=lang==="ar"?"English":"العربية";
+ $("#hTitle").textContent=t.title;$("#hSub").textContent=t.sub;$("#dashTitle").textContent=t.dash;$("#dashHint").textContent=t.dashHint;
+ $("#runBtn").textContent=runState&&runState.active?t.running:t.run;$("#cancelBtn").textContent=t.cancel;
+ $("#gaugeLbl").textContent=t.gauge;$("#ganttTitle").textContent=t.gantt;$("#ganttHint").textContent=t.ganttHint;
+ $("#concTitle").textContent=t.conc;$("#concHint").textContent=t.concHint;
+ $("#taskHead").innerHTML=`<span>${t.colName}</span><span>${t.colDur}</span><span>${t.colPri}</span><span></span><span></span>`;$("#tasksTitle").textContent=t.tasks;$("#tasksHint").textContent=t.tasksHint;
+ $("#addTaskBtn").textContent=t.add;$("#exportBtn").textContent=t.export;$("#importLbl").textContent=t.import;
+ $("#setTitle").textContent=t.settings;$("#concLbl").textContent=t.conc;$("#concHint2").textContent=t.concH;
+ $("#timeoutLbl").textContent=t.timeout;$("#timeoutHint").textContent=t.timeoutH;
+ $("#retryLbl").textContent=t.retry;$("#retryHint").textContent=t.retryH;
+ $("#backoffLbl").textContent=t.backoff;$("#backoffHint").textContent=t.backoffH;
+ $("#logTitle").textContent=t.log;$("#codeTitle").textContent=t.code;$("#codeHint").textContent=t.codeHint;
+ $("#copyBtn").textContent=t.copy;$("#dlBtn").textContent=t.dl;$("#credit").textContent=t.credit;$("#contactLbl").textContent=t.contact;
+ $("#presets").innerHTML=Object.keys(PRESETS).map(k=>`<button type="button" class="chip" data-preset="${k}">${t.presets[k]}</button>`).join("");
+ document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>loadPreset(b.dataset.preset)));
+ $("#edu").innerHTML=t.edu.map(e=>`<div class="card"><span class="ic">${e[0]}</span><h3>${e[1]}</h3><p>${e[2]}</p></div>`).join("");
+ $("#sabName").textContent=lang==="ar"?"صابونة AI":"Sabouna AI";$("#sabInput").setAttribute("aria-label",lang==="ar"?"اسأل صابونة AI":"Ask Sabouna AI");$("#sabClose").setAttribute("aria-label",lang==="ar"?"إغلاق":"Close");$("#dashSection").setAttribute("aria-label",t.dash);$("#concChart").setAttribute("aria-label",t.conc);$("#sabSub").textContent=t.sabSub;$("#sabInput").placeholder=t.sabPh;$("#sabSend").textContent=t.send;
+ $("#sabChips").innerHTML=t.chips.map(c=>`<button type="button" class="chip">${c}</button>`).join("");
+ document.querySelectorAll("#sabChips .chip").forEach(b=>b.addEventListener("click",()=>askSab(b.textContent)));
+ renderAll();renderLog();
+}
+$("#langBtn").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";applyLang()});
+$("#runBtn").addEventListener("click",runAll);
+$("#cancelBtn").addEventListener("click",()=>{if(runState)runState.cancelled=true});
+["concRange","timeoutRange","retryRange","backoffRange"].forEach(id=>$("#"+id).addEventListener("input",()=>{renderSettings();renderCode();drawConc();renderKpis()}));
+$("#addTaskBtn").addEventListener("click",()=>{if(tasks.length>=40){$("#taskMsg").textContent=T[lang].msgMax;return}let n=1;while(tasks.some(t=>t.name==="task_"+n))n++;tasks.push(mkTask(["task_"+n,800,"normal",0]));resetRun();renderAll()});
+$("#exportBtn").addEventListener("click",()=>{
+ const blob=new Blob([JSON.stringify({settings:settings(),tasks:tasks.map(t=>({name:t.name,dur:t.dur,pri:t.pri,fail:t.fail}))},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="async-tasks.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+});
+$("#importLbl").addEventListener("click",()=>$("#importFile").click());
+$("#importFile").addEventListener("change",async e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{const data=JSON.parse(await f.text());const arr=Array.isArray(data)?data:data.tasks;
+  if(!Array.isArray(arr)||!arr.length)throw new Error("bad");
+  const valid=arr.every(x=>x&&typeof x==="object"&&typeof x.name==="string"&&x.name.trim()&&Number.isFinite(+x.dur));
+  if(!valid)throw new Error("bad");
+  const truncated=arr.length>40;
+  tasks=arr.slice(0,40).map(x=>mkTask([x.name.trim().slice(0,40),Math.min(10000,Math.max(50,Math.round(+x.dur))),["high","normal","low"].includes(x.pri)?x.pri:"normal",x.fail===true?1:0]));
+  if(data.settings){const st=data.settings,num=(v,d)=>Number.isFinite(+v)?+v:d;
+   $("#concRange").value=Math.min(10,Math.max(1,num(st.conc,3)));$("#timeoutRange").value=Math.min(3000,Math.max(0,num(st.timeout,0)));
+   $("#retryRange").value=Math.min(3,Math.max(0,num(st.retries,1)));$("#backoffRange").value=Math.min(1000,Math.max(0,num(st.backoff,250)))}
+  logLines=[];resetRun();renderAll();renderLog();
+  $("#taskMsg").textContent=T[lang].msgImportOk(tasks.length)+(truncated?(lang==="ar"?" (اقتُطع إلى 40 مهمة كحد أقصى)":" (truncated to the 40-task maximum)"):"");
+ }catch(_){$("#taskMsg").textContent=T[lang].msgImportErr}
+});
+$("#copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(pyCode());$("#copyMsg").textContent=T[lang].copied}catch(_){$("#copyMsg").textContent=T[lang].copyFail}});
+$("#dlBtn").addEventListener("click",()=>{
+ const blob=new Blob([pyCode()],{type:"text/x-python"});const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="async_scheduler.py";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$("#copyMsg").textContent=T[lang].dlDone;
+});
+/* Sabouna AI */
+const sabPanel=$("#sabPanel");let sabOpened=false,sabHistory=[];
+function setSab(open){sabPanel.hidden=!open;$("#sabBtn").setAttribute("aria-expanded",open);if(open&&!sabOpened){sabOpened=true;addMsg(T[lang].sabHello,"bot")}if(open)$("#sabInput").focus()}
+$("#sabBtn").addEventListener("click",()=>setSab(sabPanel.hidden));
+$("#sabClose").addEventListener("click",()=>{setSab(false);$("#sabBtn").focus()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!sabPanel.hidden){setSab(false);$("#sabBtn").focus()}});
+const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+function moveEyes(e){if(reducedMotion.matches)return;
+ const r=$("#sabBtn").getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const dx=Math.max(-3.5,Math.min(3.5,(e.clientX-cx)/60)),dy=Math.max(-3,Math.min(3,(e.clientY-cy)/60));
+ document.querySelectorAll("#sabBtn .pupil").forEach(p=>p.style.transform=`translate(${dx}px,${dy}px)`);
+}
+document.addEventListener("pointermove",moveEyes);
+document.addEventListener("pointerdown",moveEyes);
+function addMsg(text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;$("#sabMsgs").appendChild(d);$("#sabMsgs").scrollTop=1e9;return d}
+function localAnswer(q){
+ const s=stats(),st=settings(),low=q.toLowerCase();
+ const ar=lang==="ar";
+ if(/semaphore|سيمافور|تزامن|concurren/.test(low))return ar?`الـSemaphore حدّ لعدد المهام العاملة معاً: إعدادك الحالي ${st.conc}، يعني ${st.conc} مهام كحد أقصى والباقي ينتظر بالطابور. ارفعه لتسريع أكبر، واخفضه لحماية خادم حساس من Rate Limit.`:`A Semaphore caps tasks running together: yours is set to ${st.conc}, so at most ${st.conc} run at once and the rest queue. Raise it for more speedup, lower it to protect a sensitive server from rate limits.`;
+ if(/timeout|مهلة|wait_for/.test(low))return ar?`المهلة الحالية ${st.timeout?fmtMs(st.timeout):"مطفأة (0)"}: أي مهمة تتجاوزها تُلغى فعلياً وتُحتسب مهلة، ثم تُعاد المحاولة إن بقيت محاولات (${st.retries} حالياً). في بايثون هي asyncio.wait_for.`:`Current timeout is ${st.timeout?fmtMs(st.timeout):"off (0)"}: a task exceeding it is really cancelled and counted as a timeout, then retried if attempts remain (${st.retries} now). In Python it is asyncio.wait_for.`;
+ if(/retry|إعادة|backoff|فشل/.test(low))return ar?`إعادة المحاولة الحالية ${st.retries} بانتظار Backoff يبدأ ${fmtMs(st.backoff)} ويتضاعف كل مرة. فعّل زر ⚡ على أي مهمة لتفشل محاولتها الأولى عمداً وشاهدها تنجح بالثانية.`:`Retries are set to ${st.retries} with backoff starting at ${fmtMs(st.backoff)} and doubling. Toggle ⚡ on a task so its first attempt fails on purpose and watch it succeed on the second.`;
+ if(/تسريع|speedup|لوحة|dashboard|أرقام اللوحة|dashboard numbers|كم التسريع|كم مهمة|how many tasks/.test(low))return ar?`أرقامك الحالية: ${s.total} مهمة، اكتملت ${s.done}، فشلت ${s.failed}، تعمل الآن ${s.running}، بالطابور ${s.queued}. الزمن المنقضي ${fmtMs(s.elapsed)} مقابل تسلسلي ${fmtMs(seqTotal())} — التسريع ${s.speedup?"×"+s.speedup.toFixed(2):"يظهر بعد التشغيل"}، متوسط الانتظار ${fmtMs(s.avgWait)}، استغلال التزامن ${s.elapsed>50?s.util.toFixed(0)+"%":"—"}.`:`Your current numbers: ${s.total} tasks, ${s.done} done, ${s.failed} failed, ${s.running} running, ${s.queued} queued. Elapsed ${fmtMs(s.elapsed)} vs sequential ${fmtMs(seqTotal())} — speedup ${s.speedup?"×"+s.speedup.toFixed(2):"shows after a run"}, average wait ${fmtMs(s.avgWait)}, utilization ${s.elapsed>50?s.util.toFixed(0)+"%":"—"}.`;
+ if(/كود|python|بايثون|asyncio|تشغيل.*ملف|run.*code/.test(low))return ar?"الكود أسفل الصفحة يتولّد حياً من مهامك وإعداداتك: نزّله بزر «تنزيل .py» وشغّله بـ python3 async_scheduler.py — يحتاج بايثون 3.8+ فقط، بلا مكتبات خارجية.":"The code below is generated live from your tasks and settings: download it with the .py button and run python3 async_scheduler.py — needs only Python 3.8+, no external libraries.";
+ if(/شنو هذا|ما هذا المشروع|what is this|what does this|هذا المشروع|this project|كيف أستخدم|شلون أستخدم|how do i use|how to use/.test(low))return ar?"هذا استوديو جدولة مهام بايثون غير المتزامنة: عدّل المهام ومددها، اضبط التزامن والمهلة وإعادة المحاولة، اضغط «تشغيل المهام» لتنفيذ حقيقي بمؤقّتات فعلية مع Gantt ولوحة حية، ثم نزّل كود asyncio المولّد وشغّله عندك.":"This is the Python Async Scheduler Studio: edit tasks and durations, set concurrency, timeout and retries, press Run for a real timed execution with Gantt and live dashboard, then download the generated asyncio code and run it yourself.";
+ return null;
+}
+async function askSab(q){
+ q=(q||"").trim();if(!q)return;addMsg(q,"me");$("#sabInput").value="";
+ const local=localAnswer(q);
+ if(local){addMsg(local,"bot");sabHistory.push({role:"user",content:q},{role:"assistant",content:local});return}
+ const typing=addMsg(lang==="ar"?"صابونة تفكّر…":"Sabouna is thinking…","bot typing");
+ try{
+  const res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:q,project:"Python Async Scheduler Studio",lang,history:sabHistory.slice(-20)})});
+  const data=await res.json().catch(()=>({}));
+  typing.remove();
+  if(res.ok&&data.reply){addMsg(data.reply,"bot");sabHistory.push({role:"user",content:q},{role:"assistant",content:data.reply})}
+  else addMsg(data.error||(lang==="ar"?"خدمة صابونة العامة غير متاحة حالياً — اسألني عن المشروع والتزامن وأرقام لوحتك وسأجيب محلياً.":"Sabouna's general service is unavailable right now — ask me about the project, concurrency or your dashboard and I'll answer locally."),"bot");
+ }catch(_){typing.remove();addMsg(lang==="ar"?"تعذّر الوصول لخدمة صابونة العامة حالياً — أسئلة المشروع والتزامن واللوحة أجيبها محلياً فوراً.":"Couldn't reach Sabouna's general service right now — project, concurrency and dashboard questions I answer locally instantly.","bot")}
+}
+$("#sabSend").addEventListener("click",()=>askSab($("#sabInput").value));
+$("#sabInput").addEventListener("keydown",e=>{if(e.key==="Enter")askSab(e.target.value)});
+tasks=PRESETS.api.map(mkTask);
+applyLang();
+</script>
+</body>
+</html>
