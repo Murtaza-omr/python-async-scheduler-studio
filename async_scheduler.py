@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Async task scheduler — Python Async Scheduler Studio.
 
-Programmer Mortada / المبرمج مرتضى
+Developer Mortada / المطور مرتضى
 
 Real asyncio scheduler: Semaphore concurrency limit, per-attempt
 timeout (asyncio.wait_for), retries with doubling backoff, priority
